@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { BankingApiUnavailable } from '../../src/domain/BankingApi.js';
 import { aTransaction } from '../transactions.js';
 import { test } from './fixtures.js';
 
@@ -50,5 +51,20 @@ test('a blank user id is rejected with 400', async ({ app }) => {
   expect(response.json()).toEqual({
     error: 'InvalidUserId',
     message: 'User id must not be blank',
+  });
+});
+
+test('an unavailable bank returns 502', async ({ app, bank }) => {
+  // given
+  bank.failsWith(new BankingApiUnavailable('Banking API responded with 500'));
+
+  // when
+  const response = await app.inject({ method: 'POST', url: '/api/users/user_1001/sync' });
+
+  // then
+  expect(response.statusCode).toBe(502);
+  expect(response.json()).toEqual({
+    error: 'BankingApiUnavailable',
+    message: 'The Banking API is unavailable',
   });
 });

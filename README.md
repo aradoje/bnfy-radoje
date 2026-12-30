@@ -4,8 +4,11 @@
 
 ```
 npm install
+cp .env.example .env
 npm run dev
 ```
+
+`.env` holds `BANKING_API_BASE_URL`, `BANKING_API_KEY` and `BANKING_API_DATA_FROM` (first day to fetch, `YYYY-MM-DD`); the server does not start without them. The mock bank accepts any non-empty key.
 
 The server listens on port 3000; set `PORT` to change it.
 
@@ -17,10 +20,15 @@ The server listens on port 3000; set `PORT` to change it.
 
 | Method | Path | Description | Status codes |
 | --- | --- | --- | --- |
-| POST | `/api/users/{userId}/sync` | Fetches the user's transactions, stores them and returns a sync summary. | 200, 400 (blank user id) |
+| POST | `/api/users/{userId}/sync` | Fetches the user's transactions, stores them and returns a sync summary. | 200, 400 (blank user id), 404 (unknown user), 502 (Banking API unavailable) |
 
 ## Assumptions
 
-- The Banking API is a dummy for now and returns the same few transactions for every user.
+- A sync fetches transactions from `BANKING_API_DATA_FROM` up to today (UTC). The bank also has future-dated transactions; these are left out.
+- Amounts are converted to cents, assuming currencies with two decimals.
 - Transactions are kept in memory and are lost on restart.
 - `synced_accounts` counts the accounts that have transactions; `synced_from` is the date of the earliest fetched transaction, or `null` if there are none.
+
+## Open questions for product
+
+- How do we know the date the bank's data starts from? The bank requires a `from` date on every request. We use 2025-09-01, the start its discovery endpoint (`GET /`) reports today, but we don't know if it can change or differ per user. If older data appears, a sync misses it without an error.
