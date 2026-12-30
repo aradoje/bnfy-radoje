@@ -10,6 +10,8 @@ npm run dev
 
 `.env` holds `BANKING_API_BASE_URL`, `BANKING_API_KEY` and `BANKING_API_DATA_FROM` (first day to fetch, `YYYY-MM-DD`); the server does not start without them. The mock bank accepts any non-empty key.
 
+`BANKING_API_RETRIES` is optional: how many times a failed bank request is repeated (default 2, 0 turns it off). Timeouts, connection errors, 429 and 5xx are retried.
+
 The server listens on port 3000; set `PORT` to change it.
 
 - `npm test` runs the tests

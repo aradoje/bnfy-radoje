@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import { type BankingApi, BankingApiUnavailable, UserNotFound } from '../../domain/BankingApi.js';
 import type { Transaction } from '../../domain/Transaction.js';
@@ -6,6 +7,13 @@ import type { UserId } from '../../domain/UserId.js';
 export interface BankingApiConfig {
   baseUrl: string;
   apiKey: string;
+  /** How many times a failed request is repeated; 0 turns retries off. */
+  retries: number;
+}
+
+interface BankResponse {
+  status: number;
+  body: string;
 }
 
 const accountsSchema = z.object({
@@ -47,7 +55,7 @@ export class HttpBankingApi implements BankingApi {
   constructor(
     private readonly config: BankingApiConfig,
     private readonly httpClient: typeof fetch = fetch,
-    private readonly timeoutMs = 5000,
+    private readonly timing = { timeoutMs: 5000, retryDelayMs: 200 },
   ) {}
 
   async fetchTransactions(userId: UserId, from: Date, to: Date): Promise<Transaction[]> {
@@ -63,7 +71,7 @@ export class HttpBankingApi implements BankingApi {
     if (response.status === 404) {
       throw new UserNotFound(`User ${userId.value} not found`);
     }
-    const { accounts } = await this.read(response, accountsSchema);
+    const { accounts } = this.read(response, accountsSchema);
     return accounts.map(({ id }) => id);
   }
 
@@ -83,7 +91,7 @@ export class HttpBankingApi implements BankingApi {
       const response = await this.get(
         `/accounts/${encodeURIComponent(accountId)}/transactions?${query}`,
       );
-      const page = await this.read(response, transactionsPageSchema);
+      const page = this.read(response, transactionsPageSchema);
       transactions.push(...page.transactions);
       cursor = page.next_cursor;
       if (cursor !== null) {
@@ -94,25 +102,43 @@ export class HttpBankingApi implements BankingApi {
     return transactions;
   }
 
-  private async get(path: string): Promise<Response> {
-    try {
-      return await this.httpClient(`${this.config.baseUrl.replace(/\/+$/, '')}${path}`, {
-        headers: { authorization: `Bearer ${this.config.apiKey}` },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-    } catch (error) {
-      throw new BankingApiUnavailable('Banking API request failed', { cause: error });
+  private async get(path: string): Promise<BankResponse> {
+    for (let retry = 0; ; retry++) {
+      const canRetry = retry < this.config.retries;
+      try {
+        const response = await this.request(path);
+        if (!canRetry || !isTemporaryFailure(response.status)) {
+          return response;
+        }
+      } catch (error) {
+        if (!canRetry) {
+          throw new BankingApiUnavailable('Banking API request failed', { cause: error });
+        }
+      }
+      await wait(this.timing.retryDelayMs * 2 ** retry);
     }
   }
 
-  private async read<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
-    if (!response.ok) {
+  private async request(path: string): Promise<BankResponse> {
+    const response = await this.httpClient(`${this.config.baseUrl.replace(/\/+$/, '')}${path}`, {
+      headers: { authorization: `Bearer ${this.config.apiKey}` },
+      signal: AbortSignal.timeout(this.timing.timeoutMs),
+    });
+    return { status: response.status, body: await response.text() };
+  }
+
+  private read<T>(response: BankResponse, schema: z.ZodType<T>): T {
+    if (response.status < 200 || response.status > 299) {
       throw new BankingApiUnavailable(`Banking API responded with ${response.status}`);
     }
     try {
-      return schema.parse(await response.json());
+      return schema.parse(JSON.parse(response.body));
     } catch (error) {
       throw new BankingApiUnavailable('Banking API response could not be read', { cause: error });
     }
   }
+}
+
+function isTemporaryFailure(status: number): boolean {
+  return status === 429 || status >= 500;
 }

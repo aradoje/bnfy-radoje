@@ -8,7 +8,7 @@ import { FakeBankHttp } from '../bankHttp.js';
 export const config = {
   logger: false,
   dataFrom: '2025-09-01',
-  bankingApi: { baseUrl: 'http://bank.test', apiKey: 'test' },
+  bankingApi: { baseUrl: 'http://bank.test', apiKey: 'test', retries: 0 },
 };
 
 class FakeBank {

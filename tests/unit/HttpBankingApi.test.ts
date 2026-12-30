@@ -5,7 +5,8 @@ import { HttpBankingApi } from '../../src/infra/banking/HttpBankingApi.js';
 import { aBankTransaction, FakeBankHttp } from '../bankHttp.js';
 import { aTransaction } from '../transactions.js';
 
-const config = { baseUrl: 'http://bank.test/', apiKey: 'secret' };
+const config = { baseUrl: 'http://bank.test/', apiKey: 'secret', retries: 2 };
+const timing = { timeoutMs: 20, retryDelayMs: 1 };
 const user = new UserId('user_1001');
 const from = new Date('2025-09-01');
 const to = new Date('2025-09-30');
@@ -63,7 +64,7 @@ test.each<[string, typeof fetch]>([
   ],
 ])('%s from the bank means it is unavailable', async (_case, httpClient) => {
   // given
-  const api = new HttpBankingApi(config, httpClient, 20);
+  const api = new HttpBankingApi(config, httpClient, timing);
 
   // when
   const result = api.fetchTransactions(user, from, to);
@@ -71,3 +72,55 @@ test.each<[string, typeof fetch]>([
   // then
   await expect(result).rejects.toThrow(BankingApiUnavailable);
 });
+
+test('a page that fails once is fetched again and nothing is lost', async () => {
+  // given
+  const bank = new FakeBankHttp();
+  bank.hasAccount(
+    'acc_1',
+    aBankTransaction({ id: 'txn_1' }),
+    aBankTransaction({ id: 'txn_2' }),
+    aBankTransaction({ id: 'txn_3' }),
+  );
+  const secondPage = 3;
+  let requests = 0;
+  const failsOnSecondPage: typeof fetch = async (input, init) => {
+    requests++;
+    return requests === secondPage ? new Response('', { status: 503 }) : bank.fetch(input, init);
+  };
+
+  // when
+  const transactions = await new HttpBankingApi(config, failsOnSecondPage, timing).fetchTransactions(
+    user,
+    from,
+    to,
+  );
+
+  // then
+  expect(transactions.map(({ id }) => id)).toEqual(['txn_1', 'txn_2', 'txn_3']);
+});
+
+test.each([
+  { status: 500, retries: 2, expectedRequests: 3 },
+  { status: 429, retries: 1, expectedRequests: 2 },
+  { status: 500, retries: 0, expectedRequests: 1 },
+  { status: 401, retries: 2, expectedRequests: 1 },
+])(
+  'status $status with $retries retries allowed is requested $expectedRequests times',
+  async ({ status, retries, expectedRequests }) => {
+    // given
+    let requests = 0;
+    const failing: typeof fetch = async () => {
+      requests++;
+      return new Response('', { status });
+    };
+    const api = new HttpBankingApi({ ...config, retries }, failing, timing);
+
+    // when
+    const result = api.fetchTransactions(user, from, to);
+
+    // then
+    await expect(result).rejects.toThrow(BankingApiUnavailable);
+    expect(requests).toBe(expectedRequests);
+  },
+);
