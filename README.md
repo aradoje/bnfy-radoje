@@ -17,4 +17,10 @@ The server listens on port 3000; set `PORT` to change it.
 
 | Method | Path | Description | Status codes |
 | --- | --- | --- | --- |
-| POST | `/api/users/{userId}/sync` | Returns a sync summary. Hardcoded for now: nothing is fetched or stored. | 200 |
+| POST | `/api/users/{userId}/sync` | Fetches the user's transactions, stores them and returns a sync summary. | 200, 400 (blank user id) |
+
+## Assumptions
+
+- The Banking API is a dummy for now and returns the same few transactions for every user.
+- Transactions are kept in memory and are lost on restart.
+- `synced_accounts` counts the accounts that have transactions; `synced_from` is the date of the earliest fetched transaction, or `null` if there are none.

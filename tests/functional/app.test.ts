@@ -7,8 +7,8 @@ test('an unknown route returns 404 with an error and a message', async ({ app })
 
   // then
   expect(response.statusCode).toBe(404);
-  expect(response.json()).toMatchObject({
+  expect(response.json()).toEqual({
     error: 'Not Found',
-    message: expect.any(String),
+    message: 'Route GET:/unknown not found',
   });
 });

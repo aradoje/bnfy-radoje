@@ -1,20 +1,54 @@
 import { expect } from 'vitest';
+import { aTransaction } from '../transactions.js';
 import { test } from './fixtures.js';
 
-test('syncing a user returns a sync summary', async ({ app }) => {
+test('syncing a user returns a sync summary', async ({ app, bank }) => {
   // given
-  const userId = 'user_1001';
+  bank.returns(
+    aTransaction({ id: 'txn_1', accountId: 'acc_1', date: new Date('2025-09-20') }),
+    aTransaction({ id: 'txn_2', accountId: 'acc_1', date: new Date('2025-09-01') }),
+    aTransaction({ id: 'txn_3', accountId: 'acc_2', date: new Date('2025-09-22') }),
+  );
 
   // when
-  const response = await app.inject({ method: 'POST', url: `/api/users/${userId}/sync` });
+  const response = await app.inject({ method: 'POST', url: '/api/users/user_1001/sync' });
 
   // then
   expect(response.statusCode).toBe(200);
   expect(response.json()).toEqual({
     user_id: 'user_1001',
     synced_accounts: 2,
-    new_transactions: 168,
+    new_transactions: 3,
     duplicate_transactions: 0,
     synced_from: '2025-09-01',
+  });
+});
+
+test('syncing again counts already stored transactions as duplicates', async ({ app, bank }) => {
+  // given
+  bank.returns(aTransaction({ id: 'txn_1' }), aTransaction({ id: 'txn_2' }));
+  await app.inject({ method: 'POST', url: '/api/users/user_1001/sync' });
+  bank.returns(
+    aTransaction({ id: 'txn_1' }),
+    aTransaction({ id: 'txn_2' }),
+    aTransaction({ id: 'txn_3' }),
+  );
+
+  // when
+  const response = await app.inject({ method: 'POST', url: '/api/users/user_1001/sync' });
+
+  // then
+  expect(response.json()).toMatchObject({ new_transactions: 1, duplicate_transactions: 2 });
+});
+
+test('a blank user id is rejected with 400', async ({ app }) => {
+  // when
+  const response = await app.inject({ method: 'POST', url: '/api/users/%20/sync' });
+
+  // then
+  expect(response.statusCode).toBe(400);
+  expect(response.json()).toEqual({
+    error: 'InvalidUserId',
+    message: 'User id must not be blank',
   });
 });
