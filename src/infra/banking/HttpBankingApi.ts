@@ -1,6 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import { type BankingApi, BankingApiUnavailable, UserNotFound } from '../../domain/BankingApi.js';
+import type { MerchantCategory } from '../../domain/MerchantCategory.js';
 import type { Transaction } from '../../domain/Transaction.js';
 import type { UserId } from '../../domain/UserId.js';
 
@@ -44,6 +45,23 @@ const transactionsPageSchema = z.object({
   next_cursor: z.string().nullable(),
 });
 
+const merchantCategoriesSchema = z.object({
+  categories: z.array(
+    z.object({
+      code: z.string(),
+      group: z.enum([
+        'essential',
+        'discretionary',
+        'high_risk',
+        'savings',
+        'cash',
+        'income',
+        'fees',
+      ]),
+    }),
+  ),
+});
+
 export class HttpBankingApi implements BankingApi {
   constructor(
     private readonly config: BankingApiConfig,
@@ -57,6 +75,11 @@ export class HttpBankingApi implements BankingApi {
       transactions.push(...(await this.fetchAccountTransactions(accountId, from, to)));
     }
     return transactions;
+  }
+
+  async fetchMerchantCategories(): Promise<MerchantCategory[]> {
+    const response = await this.get('/dictionaries/merchant-categories');
+    return this.read(response, merchantCategoriesSchema).categories;
   }
 
   private async fetchAccountIds(userId: UserId): Promise<string[]> {

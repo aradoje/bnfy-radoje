@@ -15,6 +15,14 @@ export class FakeBankHttp {
     const url = new URL(request.url);
     this.authorizations.add(request.headers.get('authorization'));
 
+    if (url.pathname === '/dictionaries/merchant-categories') {
+      return Response.json({
+        categories: [
+          { code: '5411', name: 'Grocery Stores', group: 'essential' },
+          { code: '5812', name: 'Restaurants', group: 'discretionary' },
+        ],
+      });
+    }
     if (url.pathname === '/users/user_1001/accounts') {
       return Response.json({ accounts: [...this.accounts.keys()].map((id) => ({ id })) });
     }

@@ -6,6 +6,7 @@ import { type BankingApiConfig, HttpBankingApi } from './infra/banking/HttpBanki
 import { registerErrorHandling } from './infra/http/errorHandling.js';
 import { registerReliabilityRoute } from './infra/http/reliabilityRoute.js';
 import { registerSyncTransactionsRoute } from './infra/http/syncTransactionsRoute.js';
+import { InMemoryMerchantCategoryRepository } from './infra/persistence/InMemoryMerchantCategoryRepository.js';
 import { InMemorySyncRepository } from './infra/persistence/InMemorySyncRepository.js';
 import { InMemoryTransactionRepository } from './infra/persistence/InMemoryTransactionRepository.js';
 
@@ -23,11 +24,12 @@ export function buildApp(
   const app = Fastify({ logger: config.logger });
   const transactions = new InMemoryTransactionRepository();
   const syncs = new InMemorySyncRepository();
+  const merchantCategories = new InMemoryMerchantCategoryRepository();
 
   registerErrorHandling(app);
   registerSyncTransactionsRoute(
     app,
-    new SyncTransactionsHandler(bankingApi, transactions, syncs),
+    new SyncTransactionsHandler(bankingApi, transactions, syncs, merchantCategories),
     config.dataFrom,
   );
   registerReliabilityRoute(app, new GetReliabilityHandler(syncs));

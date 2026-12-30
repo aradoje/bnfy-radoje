@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { test as base } from 'vitest';
 import { buildApp } from '../../src/app.js';
+import type { MerchantCategory } from '../../src/domain/MerchantCategory.js';
 import type { Transaction } from '../../src/domain/Transaction.js';
 import { HttpBankingApi } from '../../src/infra/banking/HttpBankingApi.js';
 import { FakeBankHttp } from '../bankHttp.js';
@@ -28,6 +29,10 @@ class FakeBank {
       throw this.error;
     }
     return this.transactions;
+  }
+
+  async fetchMerchantCategories(): Promise<MerchantCategory[]> {
+    return [];
   }
 }
 

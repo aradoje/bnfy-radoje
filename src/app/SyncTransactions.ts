@@ -1,4 +1,5 @@
 import type { BankingApi } from '../domain/BankingApi.js';
+import type { MerchantCategoryRepository } from '../domain/MerchantCategoryRepository.js';
 import { SyncedWindow } from '../domain/SyncedWindow.js';
 import type { SyncRepository } from '../domain/SyncRepository.js';
 import type { Transaction } from '../domain/Transaction.js';
@@ -24,6 +25,7 @@ export class SyncTransactionsHandler {
     private readonly bankingApi: BankingApi,
     private readonly transactions: TransactionRepository,
     private readonly syncs: SyncRepository,
+    private readonly merchantCategories: MerchantCategoryRepository,
   ) {}
 
   async handle(command: SyncTransactionsCommand): Promise<SyncTransactionsResult> {
@@ -31,6 +33,9 @@ export class SyncTransactionsHandler {
     const from = new Date(command.from);
     const to = new Date();
     const fetched = await this.bankingApi.fetchTransactions(userId, from, to);
+    const merchantCategories = await this.bankingApi.fetchMerchantCategories();
+
+    await this.merchantCategories.save(merchantCategories);
     const newTransactions = await this.transactions.save(userId, fetched);
     await this.widenSyncedWindow(userId, new SyncedWindow(from, to));
 

@@ -1,3 +1,4 @@
+import type { MerchantCategory } from './MerchantCategory.js';
 import type { Transaction } from './Transaction.js';
 import type { UserId } from './UserId.js';
 
@@ -12,4 +13,7 @@ export class UserNotFound extends Error {
 export interface BankingApi {
   /** Throws UserNotFound or BankingApiUnavailable. */
   fetchTransactions(userId: UserId, from: Date, to: Date): Promise<Transaction[]>;
+
+  /** Throws BankingApiUnavailable. */
+  fetchMerchantCategories(): Promise<MerchantCategory[]>;
 }

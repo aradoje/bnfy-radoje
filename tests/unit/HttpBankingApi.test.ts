@@ -40,6 +40,20 @@ test('fetches every page of every account and maps the transactions', async () =
   expect([...bank.fromDates]).toEqual(['2025-09-01']);
 });
 
+test('fetches the merchant categories with their groups', async () => {
+  // given
+  const api = new HttpBankingApi(config, new FakeBankHttp().fetch);
+
+  // when
+  const categories = await api.fetchMerchantCategories();
+
+  // then
+  expect(categories).toEqual([
+    { code: '5411', group: 'essential' },
+    { code: '5812', group: 'discretionary' },
+  ]);
+});
+
 test('a user the bank does not know is reported as not found', async () => {
   // given
   const api = new HttpBankingApi(config, new FakeBankHttp().fetch);
