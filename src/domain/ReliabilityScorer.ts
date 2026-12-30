@@ -37,6 +37,7 @@ export class ReliabilityScorer {
     merchantCategories: MerchantCategory[],
     window: ScoringWindow,
   ): ReliabilityScore {
+    //TODO this would be made with OC principle, calculators would be injected here as array and they would just add their own part to the result
     const regularity = incomeRegularity(transactions, merchantCategories);
     const coverage = incomeCoverage(transactions, merchantCategories);
     const essentials = essentialPayments(transactions, merchantCategories);
