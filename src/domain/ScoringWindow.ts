@@ -1,4 +1,6 @@
-const PRECEDING_MONTHS = 5;
+/** Calendar months in the window, including the possibly partial month of `as_of`. */
+export const MONTHS_IN_WINDOW = 6;
+const PRECEDING_MONTHS = MONTHS_IN_WINDOW - 1;
 
 export class InvalidAsOfDate extends Error {
   override readonly name = 'InvalidAsOfDate';

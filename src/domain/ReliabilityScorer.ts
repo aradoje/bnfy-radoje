@@ -1,3 +1,4 @@
+import { incomeRegularity } from './calculators/IncomeRegularity.js';
 import type { MerchantCategory } from './MerchantCategory.js';
 import type { Transaction } from './Transaction.js';
 
@@ -22,19 +23,21 @@ export interface ReliabilityScore {
 export class ReliabilityScorer {
   /** Expects only the transactions inside the scoring window. */
   score(transactions: Transaction[], merchantCategories: MerchantCategory[]): ReliabilityScore {
-    // TODO: hardcoded until the scoring calculators are added.
+    const regularity = incomeRegularity(transactions, merchantCategories);
+
+    // TODO: everything except income regularity is hardcoded until its calculator is added.
     return {
       index: 64,
       band: 'MEDIUM',
       metrics: {
-        incomeRegularity: 0.83,
+        incomeRegularity: regularity.metric,
         incomeCoverageRatio: 1.41,
         essentialPaymentsConsistency: 0.89,
         goodMonths: 4,
         negativeBalanceDays: 54,
         lateFeeEvents: 1,
       },
-      drivers: ['Income present in 5/6 months', 'Income covers essential expenses (1.41x)'],
+      drivers: [regularity.driver, 'Income covers essential expenses (1.41x)'],
     };
   }
 }

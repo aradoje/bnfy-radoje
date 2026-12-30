@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import { type BankingApi, BankingApiUnavailable, UserNotFound } from '../../domain/BankingApi.js';
-import type { MerchantCategory } from '../../domain/MerchantCategory.js';
+import { type MerchantCategory, MerchantCategoryGroup } from '../../domain/MerchantCategory.js';
 import type { Transaction } from '../../domain/Transaction.js';
 import type { UserId } from '../../domain/UserId.js';
 
@@ -49,15 +49,7 @@ const merchantCategoriesSchema = z.object({
   categories: z.array(
     z.object({
       code: z.string(),
-      group: z.enum([
-        'essential',
-        'discretionary',
-        'high_risk',
-        'savings',
-        'cash',
-        'income',
-        'fees',
-      ]),
+      group: z.enum(MerchantCategoryGroup),
     }),
   ),
 });

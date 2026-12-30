@@ -32,7 +32,10 @@ class FakeBank {
   }
 
   async fetchMerchantCategories(): Promise<MerchantCategory[]> {
-    return [];
+    return [
+      { code: '9001', group: 'income' },
+      { code: '9002', group: 'income' },
+    ];
   }
 }
 

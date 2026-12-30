@@ -23,7 +23,7 @@ The server listens on port 3000; set `PORT` to change it.
 | Method | Path | Description | Status codes |
 | --- | --- | --- | --- |
 | POST | `/api/users/{userId}/sync` | Fetches the user's transactions, stores them and returns a sync summary. | 200, 400 (blank user id), 404 (unknown user), 502 (Banking API unavailable) |
-| GET | `/api/users/{userId}/reliability?as_of=YYYY-MM-DD` | Returns the reliability index. Everything in the response except `user_id` and `from` is hardcoded for now; the error cases are real. | 200, 400 (blank user id, missing or invalid `as_of`), 404 (user not synchronized), 409 (no completed sync covers the scoring window) |
+| GET | `/api/users/{userId}/reliability?as_of=YYYY-MM-DD` | Returns the reliability index. Everything in the response except `user_id`, `from`, `income_regularity` and its driver is hardcoded for now; the error cases are real. | 200, 400 (blank user id, missing or invalid `as_of`), 404 (user not synchronized), 409 (no completed sync covers the scoring window) |
 
 Every error response is `{ "error": "...", "message": "..." }`.
 

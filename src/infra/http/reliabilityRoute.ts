@@ -20,7 +20,7 @@ export function registerReliabilityRoute(
         reliability_index: result.reliabilityIndex,
         score_band: result.scoreBand,
         metrics: {
-          income_regularity: result.metrics.incomeRegularity,
+          income_regularity: Math.round(result.metrics.incomeRegularity * 100) / 100,
           income_coverage_ratio: result.metrics.incomeCoverageRatio,
           essential_payments_consistency: result.metrics.essentialPaymentsConsistency,
           good_months: result.metrics.goodMonths,

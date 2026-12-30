@@ -1,8 +1,26 @@
 import { expect } from 'vitest';
+import { aTransaction } from '../transactions.js';
 import { test } from './fixtures.js';
 
-test('returns the requested user and date with otherwise hardcoded values', async ({ app }) => {
-  // given
+test('scores income from the scoring window; the other values are still hardcoded', async ({
+  bank,
+  app,
+}) => {
+  // given salary (9001) or freelance income (9002) in five months of the window,
+  // and salary on the day before it
+  const incomes = [
+    { date: '2025-09-30', code: '9001' },
+    { date: '2025-10-01', code: '9001' },
+    { date: '2025-11-28', code: '9001' },
+    { date: '2025-12-28', code: '9002' },
+    { date: '2026-01-28', code: '9002' },
+    { date: '2026-03-15', code: '9001' },
+  ];
+  bank.returns(
+    ...incomes.map(({ date, code }) =>
+      aTransaction({ id: date, date: new Date(date), merchantCategoryCode: code }),
+    ),
+  );
   await app.inject({ method: 'POST', url: '/api/users/user_1002/sync' });
 
   // when
