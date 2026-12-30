@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { GetReliabilityHandler } from './app/GetReliability.js';
 import { SyncTransactionsHandler } from './app/SyncTransactions.js';
 import type { BankingApi } from './domain/BankingApi.js';
+import { ReliabilityScorer } from './domain/ReliabilityScorer.js';
 import { type BankingApiConfig, HttpBankingApi } from './infra/banking/HttpBankingApi.js';
 import { registerErrorHandling } from './infra/http/errorHandling.js';
 import { registerReliabilityRoute } from './infra/http/reliabilityRoute.js';
@@ -32,7 +33,10 @@ export function buildApp(
     new SyncTransactionsHandler(bankingApi, transactions, syncs, merchantCategories),
     config.dataFrom,
   );
-  registerReliabilityRoute(app, new GetReliabilityHandler(syncs));
+  registerReliabilityRoute(
+    app,
+    new GetReliabilityHandler(syncs, transactions, merchantCategories, new ReliabilityScorer()),
+  );
 
   return app;
 }

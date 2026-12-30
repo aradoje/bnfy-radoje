@@ -1,6 +1,13 @@
+import type { MerchantCategoryRepository } from '../domain/MerchantCategoryRepository.js';
+import type {
+  ReliabilityMetrics,
+  ReliabilityScorer,
+  ScoreBand,
+} from '../domain/ReliabilityScorer.js';
 import { ScoringWindow } from '../domain/ScoringWindow.js';
 import type { SyncedWindow } from '../domain/SyncedWindow.js';
 import type { SyncRepository } from '../domain/SyncRepository.js';
+import type { TransactionRepository } from '../domain/TransactionRepository.js';
 import { UserId } from '../domain/UserId.js';
 
 export class UserNotSynchronized extends Error {
@@ -21,20 +28,18 @@ export interface GetReliabilityResult {
   from: Date;
   currency: string;
   reliabilityIndex: number;
-  scoreBand: string;
-  metrics: {
-    incomeRegularity: number;
-    incomeCoverageRatio: number;
-    essentialPaymentsConsistency: number;
-    goodMonths: number;
-    negativeBalanceDays: number;
-    lateFeeEvents: number;
-  };
+  scoreBand: ScoreBand;
+  metrics: ReliabilityMetrics;
   drivers: string[];
 }
 
 export class GetReliabilityHandler {
-  constructor(private readonly syncs: SyncRepository) {}
+  constructor(
+    private readonly syncs: SyncRepository,
+    private readonly transactions: TransactionRepository,
+    private readonly merchantCategories: MerchantCategoryRepository,
+    private readonly scorer: ReliabilityScorer,
+  ) {}
 
   async handle(query: GetReliabilityQuery): Promise<GetReliabilityResult> {
     const userId = new UserId(query.userId);
@@ -43,22 +48,22 @@ export class GetReliabilityHandler {
     const syncedWindow = await this.syncs.find(userId);
     this.failIfInvalidScoringWindow(scoringWindow, syncedWindow);
 
+    const transactions = await this.transactions.find(
+      userId,
+      scoringWindow.from,
+      scoringWindow.to,
+    );
+    const merchantCategories = await this.merchantCategories.findAll();
+    const score = this.scorer.score(transactions, merchantCategories);
+
     return {
       userId: userId.value,
       from: scoringWindow.to,
-      // TODO: every value below is hardcoded; replace them one by one.
       currency: 'EUR',
-      reliabilityIndex: 64,
-      scoreBand: 'MEDIUM',
-      metrics: {
-        incomeRegularity: 0.83,
-        incomeCoverageRatio: 1.41,
-        essentialPaymentsConsistency: 0.89,
-        goodMonths: 4,
-        negativeBalanceDays: 54,
-        lateFeeEvents: 1,
-      },
-      drivers: ['Income present in 5/6 months', 'Income covers essential expenses (1.41x)'],
+      reliabilityIndex: score.index,
+      scoreBand: score.band,
+      metrics: score.metrics,
+      drivers: score.drivers,
     };
   }
 
