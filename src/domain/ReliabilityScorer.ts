@@ -17,7 +17,8 @@ export interface ReliabilityMetrics {
   incomeCoverageRatio: number | null;
   /** Null when the bank's dictionary has no essential categories. */
   essentialPaymentsConsistency: number | null;
-  goodMonths: number;
+  /** Always null: the task doesn't define what a good month is. */
+  goodMonths: number | null;
   negativeBalanceDays: number;
   lateFeeEvents: number;
   /** Not returned by the API. */
@@ -49,7 +50,7 @@ export class ReliabilityScorer {
     const fees = lateFees(transactions, merchantCategories);
     const highRisk = highRiskSpending(transactions, merchantCategories);
 
-    // TODO: the index, the band and goodMonths are still hardcoded.
+    // TODO: the index and the band are still hardcoded.
     return {
       index: 64,
       band: 'MEDIUM',
@@ -57,7 +58,7 @@ export class ReliabilityScorer {
         incomeRegularity: regularity.metric,
         incomeCoverageRatio: coverage.metric,
         essentialPaymentsConsistency: essentials.metric,
-        goodMonths: 4,
+        goodMonths: null,
         negativeBalanceDays: negativeDays.metric,
         lateFeeEvents: fees.metric,
         highRiskSpendingShare: highRisk.metric,

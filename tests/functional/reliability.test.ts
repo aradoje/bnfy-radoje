@@ -30,7 +30,7 @@ test("returns the score with its metrics and drivers for a synchronized user", a
       income_regularity: expect.any(Number),
       income_coverage_ratio: expect.any(Number),
       essential_payments_consistency: expect.any(Number),
-      good_months: expect.any(Number),
+      good_months: null,
       negative_balance_days: expect.any(Number),
       late_fee_events: expect.any(Number),
     },

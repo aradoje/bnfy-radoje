@@ -23,7 +23,7 @@ The server listens on port 3000; set `PORT` to change it.
 | Method | Path | Description | Status codes |
 | --- | --- | --- | --- |
 | POST | `/api/users/{userId}/sync` | Fetches the user's transactions, stores them and returns a sync summary. | 200, 400 (blank user id), 404 (unknown user), 502 (Banking API unavailable) |
-| GET | `/api/users/{userId}/reliability?as_of=YYYY-MM-DD` | Returns the reliability index. `reliability_index`, `score_band` and `good_months` are hardcoded for now. `income_coverage_ratio` is `null` when there are no essential expenses, and `essential_payments_consistency` when the bank has no essential categories; the error cases are real. | 200, 400 (blank user id, missing or invalid `as_of`), 404 (user not synchronized), 409 (no completed sync covers the scoring window) |
+| GET | `/api/users/{userId}/reliability?as_of=YYYY-MM-DD` | Returns the reliability index. `reliability_index` and `score_band` are hardcoded for now. `good_months` is always `null`, because the task doesn't define it. `income_coverage_ratio` is `null` when there are no essential expenses, and `essential_payments_consistency` when the bank has no essential categories; the error cases are real. | 200, 400 (blank user id, missing or invalid `as_of`), 404 (user not synchronized), 409 (no completed sync covers the scoring window) |
 
 Every error response is `{ "error": "...", "message": "..." }`.
 
