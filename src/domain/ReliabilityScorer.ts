@@ -1,6 +1,7 @@
 import { essentialPayments } from './calculators/EssentialPayments.js';
 import { incomeCoverage } from './calculators/IncomeCoverage.js';
 import { incomeRegularity } from './calculators/IncomeRegularity.js';
+import { lateFees } from './calculators/LateFees.js';
 import type { MerchantCategory } from './MerchantCategory.js';
 import type { Transaction } from './Transaction.js';
 
@@ -30,8 +31,9 @@ export class ReliabilityScorer {
     const regularity = incomeRegularity(transactions, merchantCategories);
     const coverage = incomeCoverage(transactions, merchantCategories);
     const essentials = essentialPayments(transactions, merchantCategories);
+    const fees = lateFees(transactions, merchantCategories);
 
-    // TODO: the index, the band and the last three metrics are hardcoded until D is added.
+    // TODO: the index, the band, goodMonths and negativeBalanceDays are still hardcoded.
     return {
       index: 64,
       band: 'MEDIUM',
@@ -41,9 +43,11 @@ export class ReliabilityScorer {
         essentialPaymentsConsistency: essentials.metric,
         goodMonths: 4,
         negativeBalanceDays: 54,
-        lateFeeEvents: 1,
+        lateFeeEvents: fees.metric,
       },
-      drivers: [regularity.driver, coverage.driver, essentials.driver],
+      drivers: [regularity.driver, coverage.driver, essentials.driver, fees.driver].filter(
+        (driver) => driver !== null,
+      ),
     };
   }
 }
