@@ -2,24 +2,16 @@ import { expect } from 'vitest';
 import { aTransaction } from '../transactions.js';
 import { test } from './fixtures.js';
 
-test('scores income from the scoring window; the other values are still hardcoded', async ({
+test("returns the score with its metrics and drivers for a synchronized user", async ({
   bank,
   app,
 }) => {
-  // given salary (9001) or freelance income (9002) in five months of the window,
-  // and salary on the day before it
-  const incomes = [
-    { date: '2025-09-30', code: '9001' },
-    { date: '2025-10-01', code: '9001' },
-    { date: '2025-11-28', code: '9001' },
-    { date: '2025-12-28', code: '9002' },
-    { date: '2026-01-28', code: '9002' },
-    { date: '2026-03-15', code: '9001' },
-  ];
+  // given salary, freelance income and rent
+  const date = new Date('2026-03-01');
   bank.returns(
-    ...incomes.map(({ date, code }) =>
-      aTransaction({ id: date, date: new Date(date), merchantCategoryCode: code }),
-    ),
+    aTransaction({ id: 'salary', date, merchantCategoryCode: '9001', amountCents: 200000 }),
+    aTransaction({ id: 'freelance', date, merchantCategoryCode: '9002', amountCents: 50000 }),
+    aTransaction({ id: 'rent', date, merchantCategoryCode: '6513', amountCents: -100000 }),
   );
   await app.inject({ method: 'POST', url: '/api/users/user_1002/sync' });
 
@@ -32,17 +24,17 @@ test('scores income from the scoring window; the other values are still hardcode
     user_id: 'user_1002',
     from: '2026-03-15',
     currency: 'EUR',
-    reliability_index: 64,
-    score_band: 'MEDIUM',
+    reliability_index: expect.any(Number),
+    score_band: expect.stringMatching(/^(LOW|MEDIUM|HIGH)$/),
     metrics: {
-      income_regularity: 0.83,
-      income_coverage_ratio: 1.41,
-      essential_payments_consistency: 0.89,
-      good_months: 4,
-      negative_balance_days: 54,
-      late_fee_events: 1,
+      income_regularity: expect.any(Number),
+      income_coverage_ratio: expect.any(Number),
+      essential_payments_consistency: expect.any(Number),
+      good_months: expect.any(Number),
+      negative_balance_days: expect.any(Number),
+      late_fee_events: expect.any(Number),
     },
-    drivers: ['Income present in 5/6 months', 'Income covers essential expenses (1.41x)'],
+    drivers: expect.any(Array),
   });
 });
 

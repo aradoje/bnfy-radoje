@@ -20,8 +20,11 @@ export function registerReliabilityRoute(
         reliability_index: result.reliabilityIndex,
         score_band: result.scoreBand,
         metrics: {
-          income_regularity: Math.round(result.metrics.incomeRegularity * 100) / 100,
-          income_coverage_ratio: result.metrics.incomeCoverageRatio,
+          income_regularity: round2(result.metrics.incomeRegularity),
+          income_coverage_ratio:
+            result.metrics.incomeCoverageRatio === null
+              ? null
+              : round2(result.metrics.incomeCoverageRatio),
           essential_payments_consistency: result.metrics.essentialPaymentsConsistency,
           good_months: result.metrics.goodMonths,
           negative_balance_days: result.metrics.negativeBalanceDays,
@@ -31,4 +34,8 @@ export function registerReliabilityRoute(
       };
     },
   );
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }

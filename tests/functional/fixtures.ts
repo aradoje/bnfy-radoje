@@ -35,6 +35,7 @@ class FakeBank {
     return [
       { code: '9001', group: 'income' },
       { code: '9002', group: 'income' },
+      { code: '6513', group: 'essential' },
     ];
   }
 }
