@@ -21,6 +21,9 @@ The server listens on port 3000; set `PORT` to change it.
 | Method | Path | Description | Status codes |
 | --- | --- | --- | --- |
 | POST | `/api/users/{userId}/sync` | Fetches the user's transactions, stores them and returns a sync summary. | 200, 400 (blank user id), 404 (unknown user), 502 (Banking API unavailable) |
+| GET | `/api/users/{userId}/reliability?as_of=YYYY-MM-DD` | Returns the reliability index. Everything in the response except `user_id` and `from` is hardcoded for now; the error cases are real. | 200, 400 (blank user id, missing or invalid `as_of`), 404 (user not synchronized), 409 (no completed sync covers the scoring window) |
+
+Every error response is `{ "error": "...", "message": "..." }`.
 
 ## Assumptions
 
@@ -33,3 +36,4 @@ The server listens on port 3000; set `PORT` to change it.
 ## Open questions for product
 
 - How do we know the date the bank's data starts from? The bank requires a `from` date on every request. We use 2025-09-01, the start its discovery endpoint (`GET /`) reports today, but we don't know if it can change or differ per user. If older data appears, a sync misses it without an error.
+- What does `from` mean in the reliability response? The name suggests the start of the scoring window, but the example shows `2026-02-20`, which is the `as_of` date and cannot be a window start, since windows start on the first of a month. We follow the example and return `as_of`.

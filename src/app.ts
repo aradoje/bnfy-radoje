@@ -1,8 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { GetReliabilityHandler } from './app/GetReliability.js';
 import { SyncTransactionsHandler } from './app/SyncTransactions.js';
 import type { BankingApi } from './domain/BankingApi.js';
 import { type BankingApiConfig, HttpBankingApi } from './infra/banking/HttpBankingApi.js';
 import { registerErrorHandling } from './infra/http/errorHandling.js';
+import { registerReliabilityRoute } from './infra/http/reliabilityRoute.js';
 import { registerSyncTransactionsRoute } from './infra/http/syncTransactionsRoute.js';
 import { InMemorySyncRepository } from './infra/persistence/InMemorySyncRepository.js';
 import { InMemoryTransactionRepository } from './infra/persistence/InMemoryTransactionRepository.js';
@@ -28,6 +30,7 @@ export function buildApp(
     new SyncTransactionsHandler(bankingApi, transactions, syncs),
     config.dataFrom,
   );
+  registerReliabilityRoute(app, new GetReliabilityHandler(syncs));
 
   return app;
 }
