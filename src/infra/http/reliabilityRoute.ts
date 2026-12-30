@@ -21,11 +21,8 @@ export function registerReliabilityRoute(
         score_band: result.scoreBand,
         metrics: {
           income_regularity: round2(result.metrics.incomeRegularity),
-          income_coverage_ratio:
-            result.metrics.incomeCoverageRatio === null
-              ? null
-              : round2(result.metrics.incomeCoverageRatio),
-          essential_payments_consistency: result.metrics.essentialPaymentsConsistency,
+          income_coverage_ratio: round2(result.metrics.incomeCoverageRatio),
+          essential_payments_consistency: round2(result.metrics.essentialPaymentsConsistency),
           good_months: result.metrics.goodMonths,
           negative_balance_days: result.metrics.negativeBalanceDays,
           late_fee_events: result.metrics.lateFeeEvents,
@@ -36,6 +33,6 @@ export function registerReliabilityRoute(
   );
 }
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+function round2(value: number | null): number | null {
+  return value === null ? null : Math.round(value * 100) / 100;
 }
