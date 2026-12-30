@@ -2,10 +2,10 @@ import { buildApp } from './app.js';
 
 const app = buildApp({
   logger: true,
+  dataFrom: requiredEnv('BANKING_API_DATA_FROM'),
   bankingApi: {
     baseUrl: requiredEnv('BANKING_API_BASE_URL'),
     apiKey: requiredEnv('BANKING_API_KEY'),
-    dataFrom: requiredEnv('BANKING_API_DATA_FROM'),
   },
 });
 

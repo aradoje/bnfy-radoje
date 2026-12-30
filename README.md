@@ -28,6 +28,7 @@ The server listens on port 3000; set `PORT` to change it.
 - Amounts are converted to cents, assuming currencies with two decimals.
 - Transactions are kept in memory and are lost on restart.
 - `synced_accounts` counts the accounts that have transactions; `synced_from` is the date of the earliest fetched transaction, or `null` if there are none.
+- Each user has one synced window, from `BANKING_API_DATA_FROM` through their latest successful sync. Every sync widens it to the earliest start and the latest end. This assumes the ranges overlap; if they could have gaps, for example after changing the start date with stored data, the gap would wrongly count as synced.
 
 ## Open questions for product
 

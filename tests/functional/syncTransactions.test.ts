@@ -1,7 +1,8 @@
 import { expect } from 'vitest';
 import { BankingApiUnavailable } from '../../src/domain/BankingApi.js';
 import { aTransaction } from '../transactions.js';
-import { test } from './fixtures.js';
+import { buildApp } from '../../src/app.js';
+import { config, test } from './fixtures.js';
 
 test('syncing a user returns a sync summary', async ({ app, bank }) => {
   // given
@@ -40,6 +41,14 @@ test('syncing again counts already stored transactions as duplicates', async ({ 
 
   // then
   expect(response.json()).toMatchObject({ new_transactions: 1, duplicate_transactions: 2 });
+});
+
+test('the app does not start with an invalid sync start date', () => {
+  // when
+  const start = () => buildApp({ ...config, dataFrom: '2025-9-1' });
+
+  // then
+  expect(start).toThrow('Sync start date must be YYYY-MM-DD, got "2025-9-1"');
 });
 
 test('a blank user id is rejected with 400', async ({ app }) => {

@@ -5,9 +5,10 @@ import type { Transaction } from '../../src/domain/Transaction.js';
 import { HttpBankingApi } from '../../src/infra/banking/HttpBankingApi.js';
 import { FakeBankHttp } from '../bankHttp.js';
 
-const config = {
+export const config = {
   logger: false,
-  bankingApi: { baseUrl: 'http://bank.test', apiKey: 'test', dataFrom: '2025-09-01' },
+  dataFrom: '2025-09-01',
+  bankingApi: { baseUrl: 'http://bank.test', apiKey: 'test' },
 };
 
 class FakeBank {

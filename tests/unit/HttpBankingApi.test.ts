@@ -5,8 +5,10 @@ import { HttpBankingApi } from '../../src/infra/banking/HttpBankingApi.js';
 import { aBankTransaction, FakeBankHttp } from '../bankHttp.js';
 import { aTransaction } from '../transactions.js';
 
-const config = { baseUrl: 'http://bank.test/', apiKey: 'secret', dataFrom: '2025-09-01' };
+const config = { baseUrl: 'http://bank.test/', apiKey: 'secret' };
 const user = new UserId('user_1001');
+const from = new Date('2025-09-01');
+const to = new Date('2025-09-30');
 
 test('fetches every page of every account and maps the transactions', async () => {
   // given
@@ -20,7 +22,11 @@ test('fetches every page of every account and maps the transactions', async () =
   bank.hasAccount('acc_2', aBankTransaction({ id: 'txn_4', account_id: 'acc_2' }));
 
   // when
-  const transactions = await new HttpBankingApi(config, bank.fetch).fetchTransactions(user);
+  const transactions = await new HttpBankingApi(config, bank.fetch).fetchTransactions(
+    user,
+    from,
+    to,
+  );
 
   // then
   expect(transactions).toEqual([
@@ -33,20 +39,12 @@ test('fetches every page of every account and maps the transactions', async () =
   expect([...bank.fromDates]).toEqual(['2025-09-01']);
 });
 
-test('an invalid start date is rejected before any request', () => {
-  // when
-  const create = () => new HttpBankingApi({ ...config, dataFrom: '2025-9-1' });
-
-  // then
-  expect(create).toThrow('Banking API start date must be YYYY-MM-DD, got "2025-9-1"');
-});
-
 test('a user the bank does not know is reported as not found', async () => {
   // given
   const api = new HttpBankingApi(config, new FakeBankHttp().fetch);
 
   // when
-  const result = api.fetchTransactions(new UserId('nobody'));
+  const result = api.fetchTransactions(new UserId('nobody'), from, to);
 
   // then
   await expect(result).rejects.toThrow(UserNotFound);
@@ -68,7 +66,7 @@ test.each<[string, typeof fetch]>([
   const api = new HttpBankingApi(config, httpClient, 20);
 
   // when
-  const result = api.fetchTransactions(user);
+  const result = api.fetchTransactions(user, from, to);
 
   // then
   await expect(result).rejects.toThrow(BankingApiUnavailable);

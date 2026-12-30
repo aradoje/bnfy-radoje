@@ -6,8 +6,6 @@ import type { UserId } from '../../domain/UserId.js';
 export interface BankingApiConfig {
   baseUrl: string;
   apiKey: string;
-  /** First day to fetch, YYYY-MM-DD. */
-  dataFrom: string;
 }
 
 const accountsSchema = z.object({
@@ -50,17 +48,12 @@ export class HttpBankingApi implements BankingApi {
     private readonly config: BankingApiConfig,
     private readonly httpClient: typeof fetch = fetch,
     private readonly timeoutMs = 5000,
-  ) {
-    // The bank answers an invalid date with an empty list instead of an error.
-    if (!z.iso.date().safeParse(config.dataFrom).success) {
-      throw new Error(`Banking API start date must be YYYY-MM-DD, got "${config.dataFrom}"`);
-    }
-  }
+  ) {}
 
-  async fetchTransactions(userId: UserId): Promise<Transaction[]> {
+  async fetchTransactions(userId: UserId, from: Date, to: Date): Promise<Transaction[]> {
     const transactions: Transaction[] = [];
     for (const accountId of await this.fetchAccountIds(userId)) {
-      transactions.push(...(await this.fetchAccountTransactions(accountId)));
+      transactions.push(...(await this.fetchAccountTransactions(accountId, from, to)));
     }
     return transactions;
   }
@@ -74,11 +67,15 @@ export class HttpBankingApi implements BankingApi {
     return accounts.map(({ id }) => id);
   }
 
-  private async fetchAccountTransactions(accountId: string): Promise<Transaction[]> {
+  private async fetchAccountTransactions(
+    accountId: string,
+    from: Date,
+    to: Date,
+  ): Promise<Transaction[]> {
     const transactions: Transaction[] = [];
     const query = new URLSearchParams({
-      from: this.config.dataFrom,
-      to: new Date().toISOString().slice(0, 10),
+      from: from.toISOString().slice(0, 10),
+      to: to.toISOString().slice(0, 10),
     });
 
     let cursor: string | null;

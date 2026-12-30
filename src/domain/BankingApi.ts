@@ -11,5 +11,5 @@ export class UserNotFound extends Error {
 
 export interface BankingApi {
   /** Throws UserNotFound or BankingApiUnavailable. */
-  fetchTransactions(userId: UserId): Promise<Transaction[]>;
+  fetchTransactions(userId: UserId, from: Date, to: Date): Promise<Transaction[]>;
 }
