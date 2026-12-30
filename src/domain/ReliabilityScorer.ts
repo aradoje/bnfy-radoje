@@ -1,4 +1,5 @@
 import { essentialPayments } from './calculators/EssentialPayments.js';
+import { highRiskSpending } from './calculators/HighRiskSpending.js';
 import { incomeCoverage } from './calculators/IncomeCoverage.js';
 import { incomeRegularity } from './calculators/IncomeRegularity.js';
 import { lateFees } from './calculators/LateFees.js';
@@ -16,6 +17,8 @@ export interface ReliabilityMetrics {
   goodMonths: number;
   negativeBalanceDays: number;
   lateFeeEvents: number;
+  /** Not returned by the API. */
+  highRiskSpendingShare: number;
 }
 
 export interface ReliabilityScore {
@@ -32,6 +35,7 @@ export class ReliabilityScorer {
     const coverage = incomeCoverage(transactions, merchantCategories);
     const essentials = essentialPayments(transactions, merchantCategories);
     const fees = lateFees(transactions, merchantCategories);
+    const highRisk = highRiskSpending(transactions, merchantCategories);
 
     // TODO: the index, the band, goodMonths and negativeBalanceDays are still hardcoded.
     return {
@@ -44,10 +48,15 @@ export class ReliabilityScorer {
         goodMonths: 4,
         negativeBalanceDays: 54,
         lateFeeEvents: fees.metric,
+        highRiskSpendingShare: highRisk.metric,
       },
-      drivers: [regularity.driver, coverage.driver, essentials.driver, fees.driver].filter(
-        (driver) => driver !== null,
-      ),
+      drivers: [
+        regularity.driver,
+        coverage.driver,
+        essentials.driver,
+        fees.driver,
+        highRisk.driver,
+      ].filter((driver) => driver !== null),
     };
   }
 }
