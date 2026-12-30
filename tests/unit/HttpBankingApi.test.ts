@@ -32,7 +32,7 @@ test('fetches every page of every account and maps the transactions', async () =
   // then
   expect(transactions).toEqual([
     aTransaction({ id: 'txn_1' }),
-    aTransaction({ id: 'txn_2', amountCents: 250000, type: 'credit' }),
+    aTransaction({ id: 'txn_2', amountCents: 250000 }),
     aTransaction({ id: 'txn_3', date: new Date('2025-09-01') }),
     aTransaction({ id: 'txn_4', accountId: 'acc_2' }),
   ]);

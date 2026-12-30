@@ -20,29 +20,22 @@ const accountsSchema = z.object({
   accounts: z.array(z.object({ id: z.string() })),
 });
 
+// Currency is ignored: the task supports EUR only, so no other currency is expected.
 const transactionSchema = z
   .object({
     id: z.string(),
     account_id: z.string(),
     amount: z.number(),
-    currency: z.string(),
     date: z.iso.date(),
-    description: z.string(),
     merchant_category_code: z.string(),
-    merchant_name: z.string(),
-    type: z.enum(['debit', 'credit']),
   })
   .transform(
     (raw): Transaction => ({
       id: raw.id,
       accountId: raw.account_id,
       amountCents: Math.round(raw.amount * 100),
-      currency: raw.currency,
       date: new Date(raw.date),
-      description: raw.description,
       merchantCategoryCode: raw.merchant_category_code,
-      merchantName: raw.merchant_name,
-      type: raw.type,
     }),
   );
 
