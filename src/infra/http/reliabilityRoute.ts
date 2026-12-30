@@ -8,26 +8,26 @@ export function registerReliabilityRoute(
   app.get<{ Params: { userId: string }; Querystring: { as_of?: string } }>(
     '/api/users/:userId/reliability',
     async (request) => {
-      const result = await handler.handle({
+      const { userId, from, currency, score } = await handler.handle({
         userId: request.params.userId,
         asOf: request.query.as_of ?? '',
       });
 
       return {
-        user_id: result.userId,
-        from: result.from.toISOString().slice(0, 10),
-        currency: result.currency,
-        reliability_index: result.reliabilityIndex,
-        score_band: result.scoreBand,
+        user_id: userId,
+        from: from.toISOString().slice(0, 10),
+        currency,
+        reliability_index: score.index,
+        score_band: score.band,
         metrics: {
-          income_regularity: round2(result.metrics.incomeRegularity),
-          income_coverage_ratio: round2(result.metrics.incomeCoverageRatio),
-          essential_payments_consistency: round2(result.metrics.essentialPaymentsConsistency),
-          good_months: result.metrics.goodMonths,
-          negative_balance_days: result.metrics.negativeBalanceDays,
-          late_fee_events: result.metrics.lateFeeEvents,
+          income_regularity: round2(score.metrics.incomeRegularity),
+          income_coverage_ratio: round2(score.metrics.incomeCoverageRatio),
+          essential_payments_consistency: round2(score.metrics.essentialPaymentsConsistency),
+          good_months: score.metrics.goodMonths,
+          negative_balance_days: score.metrics.negativeBalanceDays,
+          late_fee_events: score.metrics.lateFeeEvents,
         },
-        drivers: result.drivers,
+        drivers: score.drivers,
       };
     },
   );

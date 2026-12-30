@@ -6,33 +6,9 @@ import { lateFees } from './calculators/LateFees.js';
 import { negativeBalanceDays } from './calculators/NegativeBalanceDays.js';
 import { savings } from './calculators/Savings.js';
 import type { MerchantCategory } from './MerchantCategory.js';
+import { ReliabilityIndex } from './ReliabilityIndex.js';
 import type { ScoringWindow } from './ScoringWindow.js';
 import type { Transaction } from './Transaction.js';
-
-export type ScoreBand = 'LOW' | 'MEDIUM' | 'HIGH';
-
-export interface ReliabilityMetrics {
-  incomeRegularity: number;
-  /** Null when there are no essential expenses. */
-  incomeCoverageRatio: number | null;
-  /** Null when the bank's dictionary has no essential categories. */
-  essentialPaymentsConsistency: number | null;
-  /** Always null: the task doesn't define what a good month is. */
-  goodMonths: number | null;
-  negativeBalanceDays: number;
-  lateFeeEvents: number;
-  /** Not returned by the API. */
-  highRiskSpendingShare: number;
-  /** Not returned by the API. Null without income. */
-  savingsRate: number | null;
-}
-
-export interface ReliabilityScore {
-  index: number;
-  band: ScoreBand;
-  metrics: ReliabilityMetrics;
-  drivers: string[];
-}
 
 export class ReliabilityScorer {
   /** Expects only the transactions inside the scoring window. */
@@ -40,7 +16,7 @@ export class ReliabilityScorer {
     transactions: Transaction[],
     merchantCategories: MerchantCategory[],
     window: ScoringWindow,
-  ): ReliabilityScore {
+  ) {
     //TODO this would be made with OC principle, calculators would be injected here as array and they would just add their own part to the result
     const regularity = incomeRegularity(transactions, merchantCategories);
     const coverage = incomeCoverage(transactions, merchantCategories);
@@ -50,17 +26,29 @@ export class ReliabilityScorer {
     const fees = lateFees(transactions, merchantCategories);
     const highRisk = highRiskSpending(transactions, merchantCategories);
 
-    // TODO: the index and the band are still hardcoded.
+    const index = new ReliabilityIndex({
+      incomeRegularity: regularity.points,
+      incomeCoverage: coverage.points,
+      essentialPayments: essentials.points,
+      savings: saved.points,
+      negativeBalanceDays: negativeDays.points,
+      lateFees: fees.points,
+      highRiskSpending: highRisk.points,
+    });
+
+    // TODO: ideally this would be a domain object, did not have time to refactor
     return {
-      index: 64,
-      band: 'MEDIUM',
+      index: index.value,
+      band: index.band,
       metrics: {
         incomeRegularity: regularity.metric,
         incomeCoverageRatio: coverage.metric,
         essentialPaymentsConsistency: essentials.metric,
+        // The task doesn't define what a good month is.
         goodMonths: null,
         negativeBalanceDays: negativeDays.metric,
         lateFeeEvents: fees.metric,
+        // The API doesn't return the last two.
         highRiskSpendingShare: highRisk.metric,
         savingsRate: saved.metric,
       },

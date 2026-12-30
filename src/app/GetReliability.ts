@@ -1,9 +1,5 @@
 import type { MerchantCategoryRepository } from '../domain/MerchantCategoryRepository.js';
-import type {
-  ReliabilityMetrics,
-  ReliabilityScorer,
-  ScoreBand,
-} from '../domain/ReliabilityScorer.js';
+import type { ReliabilityScorer } from '../domain/ReliabilityScorer.js';
 import { ScoringWindow } from '../domain/ScoringWindow.js';
 import type { SyncedWindow } from '../domain/SyncedWindow.js';
 import type { SyncRepository } from '../domain/SyncRepository.js';
@@ -23,16 +19,6 @@ export interface GetReliabilityQuery {
   asOf: string;
 }
 
-export interface GetReliabilityResult {
-  userId: string;
-  from: Date;
-  currency: string;
-  reliabilityIndex: number;
-  scoreBand: ScoreBand;
-  metrics: ReliabilityMetrics;
-  drivers: string[];
-}
-
 export class GetReliabilityHandler {
   constructor(
     private readonly syncs: SyncRepository,
@@ -41,7 +27,7 @@ export class GetReliabilityHandler {
     private readonly scorer: ReliabilityScorer,
   ) {}
 
-  async handle(query: GetReliabilityQuery): Promise<GetReliabilityResult> {
+  async handle(query: GetReliabilityQuery) {
     const userId = new UserId(query.userId);
     const scoringWindow = new ScoringWindow(query.asOf);
 
@@ -60,10 +46,7 @@ export class GetReliabilityHandler {
       userId: userId.value,
       from: scoringWindow.to,
       currency: 'EUR',
-      reliabilityIndex: score.index,
-      scoreBand: score.band,
-      metrics: score.metrics,
-      drivers: score.drivers,
+      score,
     };
   }
 
