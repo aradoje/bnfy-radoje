@@ -54,7 +54,7 @@ export class GetReliabilityHandler {
       scoringWindow.to,
     );
     const merchantCategories = await this.merchantCategories.findAll();
-    const score = this.scorer.score(transactions, merchantCategories);
+    const score = this.scorer.score(transactions, merchantCategories, scoringWindow);
 
     return {
       userId: userId.value,

@@ -3,7 +3,9 @@ import { highRiskSpending } from './calculators/HighRiskSpending.js';
 import { incomeCoverage } from './calculators/IncomeCoverage.js';
 import { incomeRegularity } from './calculators/IncomeRegularity.js';
 import { lateFees } from './calculators/LateFees.js';
+import { negativeBalanceDays } from './calculators/NegativeBalanceDays.js';
 import type { MerchantCategory } from './MerchantCategory.js';
+import type { ScoringWindow } from './ScoringWindow.js';
 import type { Transaction } from './Transaction.js';
 
 export type ScoreBand = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -30,14 +32,19 @@ export interface ReliabilityScore {
 
 export class ReliabilityScorer {
   /** Expects only the transactions inside the scoring window. */
-  score(transactions: Transaction[], merchantCategories: MerchantCategory[]): ReliabilityScore {
+  score(
+    transactions: Transaction[],
+    merchantCategories: MerchantCategory[],
+    window: ScoringWindow,
+  ): ReliabilityScore {
     const regularity = incomeRegularity(transactions, merchantCategories);
     const coverage = incomeCoverage(transactions, merchantCategories);
     const essentials = essentialPayments(transactions, merchantCategories);
+    const negativeDays = negativeBalanceDays(transactions, window);
     const fees = lateFees(transactions, merchantCategories);
     const highRisk = highRiskSpending(transactions, merchantCategories);
 
-    // TODO: the index, the band, goodMonths and negativeBalanceDays are still hardcoded.
+    // TODO: the index, the band and goodMonths are still hardcoded.
     return {
       index: 64,
       band: 'MEDIUM',
@@ -46,7 +53,7 @@ export class ReliabilityScorer {
         incomeCoverageRatio: coverage.metric,
         essentialPaymentsConsistency: essentials.metric,
         goodMonths: 4,
-        negativeBalanceDays: 54,
+        negativeBalanceDays: negativeDays.metric,
         lateFeeEvents: fees.metric,
         highRiskSpendingShare: highRisk.metric,
       },
@@ -54,6 +61,7 @@ export class ReliabilityScorer {
         regularity.driver,
         coverage.driver,
         essentials.driver,
+        negativeDays.driver,
         fees.driver,
         highRisk.driver,
       ].filter((driver) => driver !== null),

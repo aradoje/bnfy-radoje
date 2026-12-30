@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { GetReliabilityHandler } from '../../src/app/GetReliability.js';
 import type { MerchantCategory } from '../../src/domain/MerchantCategory.js';
 import { ReliabilityScorer } from '../../src/domain/ReliabilityScorer.js';
+import type { ScoringWindow } from '../../src/domain/ScoringWindow.js';
 import { SyncedWindow } from '../../src/domain/SyncedWindow.js';
 import type { Transaction } from '../../src/domain/Transaction.js';
 import { UserId } from '../../src/domain/UserId.js';
@@ -14,10 +15,14 @@ class RecordingScorer extends ReliabilityScorer {
   transactionIds: string[] = [];
   merchantCategories: MerchantCategory[] = [];
 
-  override score(transactions: Transaction[], merchantCategories: MerchantCategory[]) {
+  override score(
+    transactions: Transaction[],
+    merchantCategories: MerchantCategory[],
+    window: ScoringWindow,
+  ) {
     this.transactionIds = transactions.map(({ id }) => id);
     this.merchantCategories = merchantCategories;
-    return super.score(transactions, merchantCategories);
+    return super.score(transactions, merchantCategories, window);
   }
 }
 
