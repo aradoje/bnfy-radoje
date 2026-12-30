@@ -20,7 +20,7 @@ test('fetches every page of every account and maps the transactions', async () =
     aBankTransaction({ id: 'txn_2', amount: 2500, type: 'credit' }),
     aBankTransaction({ id: 'txn_3', date: '2025-09-01' }),
   );
-  bank.hasAccount('acc_2', aBankTransaction({ id: 'txn_4', account_id: 'acc_2' }));
+  bank.hasSavingsAccount('acc_2', aBankTransaction({ id: 'txn_4', account_id: 'acc_2' }));
 
   // when
   const transactions = await new HttpBankingApi(config, bank.fetch).fetchTransactions(
@@ -34,7 +34,7 @@ test('fetches every page of every account and maps the transactions', async () =
     aTransaction({ id: 'txn_1' }),
     aTransaction({ id: 'txn_2', amountCents: 250000 }),
     aTransaction({ id: 'txn_3', date: new Date('2025-09-01') }),
-    aTransaction({ id: 'txn_4', accountId: 'acc_2' }),
+    aTransaction({ id: 'txn_4', accountId: 'acc_2', accountType: 'savings' }),
   ]);
   expect([...bank.authorizations]).toEqual(['Bearer secret']);
   expect([...bank.fromDates]).toEqual(['2025-09-01']);

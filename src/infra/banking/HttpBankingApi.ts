@@ -2,7 +2,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import { type BankingApi, BankingApiUnavailable, UserNotFound } from '../../domain/BankingApi.js';
 import { type MerchantCategory, MerchantCategoryGroup } from '../../domain/MerchantCategory.js';
-import type { Transaction } from '../../domain/Transaction.js';
+import { AccountType, type Transaction } from '../../domain/Transaction.js';
 import type { UserId } from '../../domain/UserId.js';
 
 export interface BankingApiConfig {
@@ -17,8 +17,15 @@ interface BankResponse {
   body: string;
 }
 
+const accountSchema = z.object({
+  id: z.string(),
+  type: z.enum(AccountType),
+});
+
+type Account = z.infer<typeof accountSchema>;
+
 const accountsSchema = z.object({
-  accounts: z.array(z.object({ id: z.string() })),
+  accounts: z.array(accountSchema),
 });
 
 // Currency is ignored: the task supports EUR only, so no other currency is expected.
@@ -31,7 +38,7 @@ const transactionSchema = z
     merchant_category_code: z.string(),
   })
   .transform(
-    (raw): Transaction => ({
+    (raw): Omit<Transaction, 'accountType'> => ({
       id: raw.id,
       accountId: raw.account_id,
       amountCents: Math.round(raw.amount * 100),
@@ -63,8 +70,8 @@ export class HttpBankingApi implements BankingApi {
 
   async fetchTransactions(userId: UserId, from: Date, to: Date): Promise<Transaction[]> {
     const transactions: Transaction[] = [];
-    for (const accountId of await this.fetchAccountIds(userId)) {
-      transactions.push(...(await this.fetchAccountTransactions(accountId, from, to)));
+    for (const account of await this.fetchAccounts(userId)) {
+      transactions.push(...(await this.fetchAccountTransactions(account, from, to)));
     }
     return transactions;
   }
@@ -74,17 +81,16 @@ export class HttpBankingApi implements BankingApi {
     return this.read(response, merchantCategoriesSchema).categories;
   }
 
-  private async fetchAccountIds(userId: UserId): Promise<string[]> {
+  private async fetchAccounts(userId: UserId): Promise<Account[]> {
     const response = await this.get(`/users/${encodeURIComponent(userId.value)}/accounts`);
     if (response.status === 404) {
       throw new UserNotFound(`User ${userId.value} not found`);
     }
-    const { accounts } = this.read(response, accountsSchema);
-    return accounts.map(({ id }) => id);
+    return this.read(response, accountsSchema).accounts;
   }
 
   private async fetchAccountTransactions(
-    accountId: string,
+    account: Account,
     from: Date,
     to: Date,
   ): Promise<Transaction[]> {
@@ -97,10 +103,12 @@ export class HttpBankingApi implements BankingApi {
     let cursor: string | null;
     do {
       const response = await this.get(
-        `/accounts/${encodeURIComponent(accountId)}/transactions?${query}`,
+        `/accounts/${encodeURIComponent(account.id)}/transactions?${query}`,
       );
       const page = this.read(response, transactionsPageSchema);
-      transactions.push(...page.transactions);
+      transactions.push(
+        ...page.transactions.map((transaction) => ({ ...transaction, accountType: account.type })),
+      );
       cursor = page.next_cursor;
       if (cursor !== null) {
         query.set('cursor', cursor);

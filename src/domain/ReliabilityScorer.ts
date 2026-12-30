@@ -4,6 +4,7 @@ import { incomeCoverage } from './calculators/IncomeCoverage.js';
 import { incomeRegularity } from './calculators/IncomeRegularity.js';
 import { lateFees } from './calculators/LateFees.js';
 import { negativeBalanceDays } from './calculators/NegativeBalanceDays.js';
+import { savings } from './calculators/Savings.js';
 import type { MerchantCategory } from './MerchantCategory.js';
 import type { ScoringWindow } from './ScoringWindow.js';
 import type { Transaction } from './Transaction.js';
@@ -21,6 +22,8 @@ export interface ReliabilityMetrics {
   lateFeeEvents: number;
   /** Not returned by the API. */
   highRiskSpendingShare: number;
+  /** Not returned by the API. Null without income. */
+  savingsRate: number | null;
 }
 
 export interface ReliabilityScore {
@@ -41,6 +44,7 @@ export class ReliabilityScorer {
     const regularity = incomeRegularity(transactions, merchantCategories);
     const coverage = incomeCoverage(transactions, merchantCategories);
     const essentials = essentialPayments(transactions, merchantCategories);
+    const saved = savings(transactions, merchantCategories);
     const negativeDays = negativeBalanceDays(transactions, window);
     const fees = lateFees(transactions, merchantCategories);
     const highRisk = highRiskSpending(transactions, merchantCategories);
@@ -57,11 +61,13 @@ export class ReliabilityScorer {
         negativeBalanceDays: negativeDays.metric,
         lateFeeEvents: fees.metric,
         highRiskSpendingShare: highRisk.metric,
+        savingsRate: saved.metric,
       },
       drivers: [
         regularity.driver,
         coverage.driver,
         essentials.driver,
+        saved.driver,
         negativeDays.driver,
         fees.driver,
         highRisk.driver,

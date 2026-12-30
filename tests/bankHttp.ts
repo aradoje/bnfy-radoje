@@ -4,10 +4,14 @@ const PAGE_SIZE = 2;
 export class FakeBankHttp {
   readonly authorizations = new Set<string | null>();
   readonly fromDates = new Set<string | null>();
-  private readonly accounts = new Map<string, object[]>();
+  private readonly accounts = new Map<string, { type: string; transactions: object[] }>();
 
   hasAccount(accountId: string, ...transactions: object[]): void {
-    this.accounts.set(accountId, transactions);
+    this.accounts.set(accountId, { type: 'checking', transactions });
+  }
+
+  hasSavingsAccount(accountId: string, ...transactions: object[]): void {
+    this.accounts.set(accountId, { type: 'savings', transactions });
   }
 
   readonly fetch: typeof fetch = async (input, init) => {
@@ -24,11 +28,13 @@ export class FakeBankHttp {
       });
     }
     if (url.pathname === '/users/user_1001/accounts') {
-      return Response.json({ accounts: [...this.accounts.keys()].map((id) => ({ id })) });
+      return Response.json({
+        accounts: [...this.accounts].map(([id, { type }]) => ({ id, type })),
+      });
     }
 
     const accountId = /^\/accounts\/([^/]+)\/transactions$/.exec(url.pathname)?.[1];
-    const transactions = this.accounts.get(accountId ?? '');
+    const transactions = this.accounts.get(accountId ?? '')?.transactions;
     if (!transactions) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
